@@ -1,8 +1,10 @@
-# Auth API Demo — Fullstack FastAPI + Next.js 15 + Docker DevOps
+# Quản lý siêu thị và đồng bộ dữ liệu
 
-Hệ thống Authentication & User Management đầy đủ gồm **FastAPI Backend**, **Next.js 15 Frontend (SSR + CSR)**, **MySQL / MongoDB / Redis**, **Nginx Reverse Proxy (HTTP 80 & HTTPS 443)** và **CI/CD GitHub Actions**.
+Quản lý sản phẩm trong MySQL, lưu danh sách trong Redis 30 giây và đồng bộ sang MongoDB hằng ngày. Alembic quản lý phiên bản cấu trúc cơ sở dữ liệu.
 
-Thực hành [CRUD dự án và Alembic](docs/t3-database.md) và [quản lý sản phẩm siêu thị, phân quyền, cache, đồng bộ và benchmark](docs/t3-sieu-thi.md).
+Chạy các lệnh bên dưới từ thư mục `src`. Nếu chưa có cấu hình, làm theo [hướng dẫn khởi động](../README.md).
+
+Thực hành [quản lý dự án và Alembic](docs/t3-database.md) và [quản lý sản phẩm siêu thị, phân quyền, bộ nhớ đệm, đồng bộ và đo hiệu năng](docs/t3-sieu-thi.md).
 
 ## Giao diện siêu thị
 
@@ -18,23 +20,23 @@ Sau khi khởi động Docker Compose, mở [Swagger](http://localhost/api/docs)
 | `POST /categories`, `POST /products`, `PUT /products/{id}` | staff, admin |
 | `DELETE /products/{id}` | admin |
 
-MySQL lưu dữ liệu gốc. Redis cache danh sách trong 30 giây và lưu trạng thái JWT theo hạn token. Backend đồng bộ sản phẩm sang MongoDB mỗi ngày và ghi `sync_logs`. Chạy `docker compose exec backend python -m scripts.benchmark_products` trên môi trường dev đã đặt `DEFAULT_ADMIN_PASSWORD` để so sánh 20 cặp MISS/HIT.
+MySQL lưu dữ liệu gốc. Redis lưu tạm danh sách trong 30 giây và lưu trạng thái JWT theo hạn token. Backend đồng bộ sản phẩm sang MongoDB mỗi ngày và ghi `sync_logs`. Chạy `docker compose exec backend python -m scripts.benchmark_products` trong môi trường phát triển đã đặt `DEFAULT_ADMIN_PASSWORD` để so sánh 20 cặp MISS/HIT.
 
 ## Tổng quan kiến trúc hệ thống
 
 ```text
-Browser / Client
-       │  (Port 80 HTTP / Port 443 HTTPS)
+Trình duyệt
+       │  (HTTP cổng 80 / HTTPS cổng 443)
        ▼
 ┌────────────────────────────────────────────────────────┐
-│               Nginx Reverse Proxy (auth_nginx)         │
+│               Máy chủ trung gian Nginx (auth_nginx)         │
 │   /      ──► frontend:3000 (Next.js 15 SSR + CSR)      │
 │   /api/  ──► backend:8000  (FastAPI + Gunicorn/Uvicorn)│
 └──────────────┬─────────────────────────┬───────────────┘
                │                         │
                ▼ (app_network)           ▼ (app_network)
      ┌──────────────────┐      ┌─────────────────────────┐
-     │ Next.js 15 (SSR) │─────►│ FastAPI Backend         │
+     │ Next.js 15 (SSR) │─────►│ Máy chủ FastAPI         │
      │ INTERNAL_API_URL │      │ /ping, /health/services │
      └──────────────────┘      └────┬───────┬───────┬────┘
                                     │       │       │
@@ -44,49 +46,19 @@ Browser / Client
          (volume: mysql_data)     (volume: mongo_data)    (volume: redis_data)
 ```
 
-## Cấu trúc thư mục dự án
+## Cấu trúc thư mục
 
-```text
-auth_api_demo/
-├── main.py                      # FastAPI app, logging, CORS, exception handlers, /ping, /health/services
-├── gunicorn.conf.py             # Gunicorn UvicornWorker + rotating access/error logs
-├── routers/                     # /register, /login, /token/refresh, /logout, /users/*
-├── schemas/                     # Pydantic schemas
-├── models/                      # SQLAlchemy User & RevokedToken (SQLite local / MySQL Docker)
-├── utils/                       # JWT handler, bcrypt hashing, DB/Redis/MongoDB health checks
-├── tests/test_api.py            # Automated pytest suite
-├── Dockerfile                   # First FastAPI Dockerfile (Buổi 1)
-├── Dockerfile.dev               # Backend dev image (uvicorn --reload)
-├── Dockerfile.prod              # Backend prod multi-stage image (non-root + Gunicorn)
-├── frontend/                    # Next.js 15 App Router (SSR + CSR)
-│   ├── Dockerfile.dev           # Frontend dev image (next dev)
-│   ├── Dockerfile.prod          # Frontend prod 3-stage standalone image
-│   └── src/
-├── database/                    # init.sql, backup.ps1, restore.ps1
-├── nginx/                       # Reverse proxy config (HTTP 80 + SSL/TLS 443)
-├── scripts/                     # push_dockerhub.ps1, monitor.ps1
-├── .github/workflows/ci-cd.yml  # GitHub Actions CI/CD Basic
-├── docker-compose.yml           # Full stack Development (1 command)
-├── docker-compose.prod.yml      # Full stack Production (1 command)
-├── render.yaml                  # Render Blueprint deployment
-└── docs/                        # Tài liệu chi tiết từ Buổi 1 -> Buổi 8
-```
+- `main.py` khởi tạo FastAPI, xử lý lỗi và ghi nhật ký. `gunicorn.conf.py` cấu hình tiến trình phục vụ khi triển khai.
+- `routers/`, `schemas/`, `models/` lần lượt xử lý yêu cầu, kiểm tra dữ liệu và ánh xạ bảng bằng SQLAlchemy.
+- `utils/` xử lý JWT, mật khẩu và kết nối dữ liệu. `tests/test_api.py` kiểm thử API.
+- `frontend/` chứa giao diện Next.js 15. `nginx/` cấu hình chuyển tiếp yêu cầu đến giao diện và API.
+- `database/` chứa tệp khởi tạo, sao lưu và khôi phục. `scripts/` có công cụ giám sát và đẩy ảnh lên Docker Hub.
+- `Dockerfile.dev` và `Dockerfile.prod` lần lượt dùng cho phát triển và triển khai. Giao diện có bộ Dockerfile riêng trong `frontend/`.
+- `docs/` chứa tài liệu thực hành. Cấu hình GitHub Actions và Render nằm ở thư mục cha của `src`.
+- `migrations/` và `alembic.ini` quản lý các phiên bản cơ sở dữ liệu.
+- `utils/product_sync.py` đồng bộ sản phẩm. Hai lệnh `python -m scripts.benchmark_products` và `python -m scripts.check_supermarket` phục vụ đo hiệu năng và kiểm thử. Chỉ chạy kiểm thử tích hợp trên dữ liệu tạm theo [hướng dẫn](docs/t3-sieu-thi.md).
 
-## Hướng dẫn chạy nhanh (1 lệnh Docker Compose)
-
-### 1. Chạy toàn bộ hệ thống (Development)
-
-```powershell
-# Tạo .env từ mẫu (nếu chưa có)
-if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-}
-
-# Khởi chạy toàn bộ stack: MySQL + MongoDB + Redis + Backend + Frontend + Nginx
-docker compose up --build
-```
-
-#### Truy cập ứng dụng qua Nginx
+## Truy cập ứng dụng qua Nginx
 
 Nginx là điểm truy cập chung cho giao diện và API. Nginx lắng nghe trên **cổng 80 (HTTP)** và **cổng 443 (HTTPS)**, chuyển các yêu cầu có tiền tố `/api/` đến FastAPI và phục vụ giao diện Next.js tại `/`.
 
@@ -99,33 +71,38 @@ Nginx là điểm truy cập chung cho giao diện và API. Nginx lắng nghe tr
 
 > Trong môi trường phát triển, Nginx mặc định dùng chứng chỉ tự ký cho `localhost`. Trình duyệt có thể hiển thị cảnh báo khi bạn truy cập qua HTTPS.
 
-### 2. Chạy Production Stack
+## Triển khai với cấu hình riêng
+
+Dùng tệp cấu hình riêng cho môi trường triển khai. Kiểm tra cổng và tên dự án Compose để tránh dùng nhầm dữ liệu của môi trường phát triển.
 
 ```powershell
-Copy-Item .env.prod.example .env.prod
-# Cập nhật SECRET_KEY và passwords trong .env.prod
+if (!(Test-Path .env.prod)) { Copy-Item .env.prod.example .env.prod }
+# Thay SECRET_KEY và mật khẩu trong .env.prod trước khi chạy lệnh tiếp theo.
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
 
-### 3. Backup, Restore & Monitoring
+## Giám sát và sao lưu
 
 ```powershell
-# Giám sát container, healthcheck & logs
+# Kiểm tra trạng thái container và nhật ký
 .\scripts\monitor.ps1
 
-# Backup / Restore MySQL, MongoDB, Redis
+# Sao lưu MySQL, MongoDB và Redis
 .\database\backup.ps1
-.\database\restore.ps1 -BackupFolder .\database\backups\<timestamp>
+# Chỉ khôi phục sau khi xác nhận thư mục sao lưu và dữ liệu đích.
+# .\database\restore.ps1 -BackupFolder .\database\backups\<mốc-thời-gian>
 ```
 
-### 4. Chạy Local Không Cần Docker (Backend & Frontend)
+## Kiểm thử API và biên dịch giao diện trên máy
 
 ```powershell
-# Backend tests
+# Tạo môi trường Python và chạy kiểm thử
+python -m venv .venv
+./.venv/Scripts/python -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend production build
+# Biên dịch giao diện để triển khai
 cd frontend
-npm install
+npm ci
 npm run build
 ```

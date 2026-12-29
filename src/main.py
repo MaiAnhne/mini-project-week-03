@@ -233,7 +233,7 @@ def ping() -> dict[str, str]:
     }
 
 
-@app.get("/health/services", tags=["Health"], summary="Kiểm tra kết nối DB, Redis và MongoDB")  # Kiểm tra kết nối các dịch vụ dữ liệu
+@app.get("/health/services", tags=["Health"], summary="Kiểm tra kết nối DB, Redis và MongoDB")  # Kiểm tra kết nối tới các dịch vụ dữ liệu
 def health_services() -> dict[str, object]:
     return check_all_services()
 

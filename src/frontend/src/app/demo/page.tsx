@@ -1,6 +1,6 @@
 import AuthClientPanel from "@/components/AuthClientPanel";
 
-// Ép render động (SSR) ở mỗi request để kiểm tra kết nối trực tiếp tới Backend
+// Kiểm tra kết nối đến FastAPI trên máy chủ mỗi khi có yêu cầu.
 export const dynamic = "force-dynamic";
 
 interface PingResponse {
@@ -10,7 +10,7 @@ interface PingResponse {
   timestamp: string;
 }
 
-// Gọi endpoint /ping từ phía Server Component qua mạng nội bộ Docker
+// Gọi /ping từ máy chủ Next.js qua mạng nội bộ Docker.
 async function fetchBackendHealth(): Promise<{
   ok: boolean;
   target: string;

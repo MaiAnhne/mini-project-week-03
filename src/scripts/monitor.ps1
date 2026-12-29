@@ -1,4 +1,4 @@
-# Buổi 7: Giám sát trạng thái container, healthcheck, logs và endpoint qua Nginx
+# Buổi 7 – Kiểm tra container, nhật ký và kết nối qua Nginx
 param(
     [int]$TailLines = 20
 )

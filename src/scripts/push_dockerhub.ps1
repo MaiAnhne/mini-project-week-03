@@ -1,4 +1,4 @@
-# Buổi 6: Build và đẩy các Production Image lên Docker Hub
+# Buổi 6 – Đóng gói ứng dụng và đẩy ảnh triển khai lên Docker Hub
 param(
     [Parameter(Mandatory = $true)]
     [string]$DockerHubUsername,

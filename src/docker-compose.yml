@@ -62,7 +62,7 @@ services:
     networks:
       - app_network
 
-  # Backend FastAPI (chế độ dev mount code để tự động reload)
+  # Máy chủ FastAPI tự tải lại khi mã nguồn thay đổi
   backend:
     build:
       context: .
@@ -98,7 +98,7 @@ services:
     networks:
       - app_network
 
-  # Frontend Next.js 15 (chế độ dev hot reload)
+  # Giao diện Next.js 15 tự cập nhật trong lúc phát triển
   frontend:
     build:
       context: ./frontend

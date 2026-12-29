@@ -30,7 +30,7 @@ interface AuthClientPanelProps {
 export default function AuthClientPanel({ apiBaseUrl }: AuthClientPanelProps) {
   const baseUrl = apiBaseUrl.replace(/\/$/, "");
 
-  // State biểu mẫu đăng ký
+  // Lưu các giá trị người dùng nhập khi đăng ký
   const [regUsername, setRegUsername] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regFullName, setRegFullName] = useState("");
