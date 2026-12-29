@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const cookieName = "auth_refresh";
 
 export async function POST(request: NextRequest) {
-  // Require a custom header and reject cross-origin browser requests.
+  // Kiểm tra tiêu đề phiên và từ chối yêu cầu từ trang khác nguồn.
   const action = request.headers.get("X-Session-Action");
   const site = request.headers.get("sec-fetch-site");
   if ((site && site !== "same-origin") ||

@@ -9,7 +9,7 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-auth_api_db}
       MYSQL_USER: ${MYSQL_USER:-auth_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_user_password}
-    # Không mở port DB ra ngoài host để đảm bảo an toàn Production
+    # Chỉ cho phép truy cập cơ sở dữ liệu từ mạng nội bộ Docker
     expose:
       - "3306"
     volumes:
@@ -60,7 +60,7 @@ services:
     networks:
       - app_network
 
-  # Backend chạy Gunicorn + UvicornWorker từ image production
+  # Chạy FastAPI bằng Gunicorn và UvicornWorker khi triển khai
   backend:
     image: ${DOCKERHUB_USERNAME:-local}/auth-api-backend:${IMAGE_TAG:-latest}
     build:
@@ -96,7 +96,7 @@ services:
     networks:
       - app_network
 
-  # Frontend Next.js 15 standalone build
+  # Giao diện Next.js 15 chạy ở chế độ độc lập
   frontend:
     image: ${DOCKERHUB_USERNAME:-local}/auth-api-frontend:${IMAGE_TAG:-latest}
     build:
