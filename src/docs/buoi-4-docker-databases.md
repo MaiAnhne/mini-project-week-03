@@ -1,6 +1,6 @@
 # Buổi 4: Docker Database Services (MySQL, MongoDB, Redis)
 
-Xem [luồng sản phẩm và cách kiểm thử](t2-sieu-thi.md) để kiểm tra dữ liệu thật sau khi các dịch vụ báo healthy.
+Xem [luồng sản phẩm và cách kiểm thử](t3-sieu-thi.md) để kiểm tra dữ liệu thật sau khi các dịch vụ báo healthy.
 
 ## 1. Các dịch vụ Database & Volume Persist
 

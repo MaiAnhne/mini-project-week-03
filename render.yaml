@@ -4,8 +4,8 @@ services:
   - type: web
     name: auth-api-backend
     runtime: docker
-    dockerfilePath: ./Dockerfile.prod
-    dockerContext: .
+    dockerfilePath: ./src/Dockerfile.prod
+    dockerContext: ./src
     plan: free
     healthCheckPath: /ping
     envVars:
@@ -20,8 +20,8 @@ services:
   - type: web
     name: auth-api-frontend
     runtime: docker
-    dockerfilePath: ./frontend/Dockerfile.prod
-    dockerContext: ./frontend
+    dockerfilePath: ./src/frontend/Dockerfile.prod
+    dockerContext: ./src/frontend
     plan: free
     envVars:
       - key: NEXT_PUBLIC_API_URL

@@ -1,4 +1,4 @@
-# Quản lý sản phẩm siêu thị
+# Tuần 3 - Quản lý sản phẩm siêu thị
 
 ## Chạy thử
 
@@ -53,7 +53,7 @@ docker compose logs backend | Select-String 'query_ms|cache=|Product sync'
 
 ## Migration và kiểm thử
 
-Sau 0001 và 0002 của [buổi 1](t2-database.md), 0003 tạo bảng siêu thị, phiên và dữ liệu quyền. 0004 thêm image_url. 0005 đổi hashed_password thành password_hash, giới hạn email 100 ký tự, thêm khóa ngoại vai trò và chuyển ID người dùng cùng các khóa tham chiếu trên MySQL sang BIGINT UNSIGNED. Kiểm tra email dài và vai trò ngoài danh sách trước khi nâng cấp. Sao lưu trước khi đổi schema. Downgrade về 0002 xóa dữ liệu siêu thị, quyền và phiên.
+Sau 0001 và 0002 của [buổi 1](t3-database.md), 0003 tạo bảng siêu thị, phiên và dữ liệu quyền. 0004 thêm image_url. 0005 đổi hashed_password thành password_hash, giới hạn email 100 ký tự, thêm khóa ngoại vai trò và chuyển ID người dùng cùng các khóa tham chiếu trên MySQL sang BIGINT UNSIGNED. Kiểm tra email dài và vai trò ngoài danh sách trước khi nâng cấp. Sao lưu trước khi đổi schema. Downgrade về 0002 xóa dữ liệu siêu thị, quyền và phiên.
 
 ```powershell
 python -m pytest -q

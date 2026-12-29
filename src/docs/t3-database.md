@@ -1,4 +1,4 @@
-# Thực hành SQL, SQLAlchemy, Alembic và MongoDB
+# Tuần 3 - Thực hành SQL, SQLAlchemy, Alembic và MongoDB
 
 ## 1. Chạy môi trường học
 
@@ -75,7 +75,7 @@ GROUP BY p.id, p.name, u.username;
 Alembic lưu phiên bản hiện tại trong `alembic_version`. Phiên bản `0001` tạo
 `users` và `revoked_tokens`. Với database cũ, migration kiểm tra tên cột của hai bảng
 trước khi dùng lại. Cần kiểm tra riêng kiểu dữ liệu và ràng buộc nếu từng chỉnh bảng thủ công.
-Phiên bản `0002` thêm hai bảng dự án. Các bản `0003–0005` bổ sung [sản phẩm, phân quyền và phiên đăng nhập](t2-sieu-thi.md). Backend tự nâng lên `head` khi khởi động.
+Phiên bản `0002` thêm hai bảng dự án. Các bản `0003–0005` bổ sung [sản phẩm, phân quyền và phiên đăng nhập](t3-sieu-thi.md). Backend tự nâng lên `head` khi khởi động.
 
 ```powershell
 docker compose exec backend alembic history
