@@ -25,6 +25,8 @@ frontend/
 database/
 nginx/
 docs/
-scripts/
+scripts/*
+!scripts/seed_supermarket.py
+!scripts/benchmark_products.py
 .github/
 render.yaml

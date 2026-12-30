@@ -21,6 +21,19 @@ docker compose ps
 Invoke-RestMethod http://localhost/api/health/services
 ```
 
+## Nạp hàng mẫu cho siêu thị
+
+Sau khi backend sẵn sàng, chạy trong cùng cửa sổ PowerShell tại `week-03/src` với cùng tên dự án Compose. Chỉ dùng trên môi trường thực hành.
+
+```powershell
+docker compose exec backend python -m scripts.seed_supermarket
+```
+
+Trên kho trống, lệnh tạo 15 danh mục và 300 sản phẩm có giá, quy cách, tồn kho và hình minh họa theo nhóm. Dữ liệu được ghi vào MySQL. Chạy lại sẽ bỏ qua danh mục trùng slug và sản phẩm trùng SKU hoặc slug. Lệnh có thể tạo lại hàng mẫu đã xóa nên không tự chạy khi khởi động.
+
+Tải lại trang sản phẩm để xem kết quả. Xem [cách kiểm tra Redis và MongoDB](src/docs/t3-sieu-thi.md#kiểm-tra-dữ-liệu-mẫu).
+
+
 Khi cả sáu container báo `healthy`, mở [Swagger](http://localhost/api/docs). Đăng nhập [Chợ Xanh](http://localhost/) bằng tài khoản quản trị. Tạo danh mục, thêm sản phẩm rồi kiểm tra tồn kho. Xem [bài thực hành cơ sở dữ liệu](src/docs/t3-database.md) và [cách kiểm thử bộ nhớ đệm, đồng bộ](src/docs/t3-sieu-thi.md).
 
 ## Xem nhật ký và dừng ứng dụng

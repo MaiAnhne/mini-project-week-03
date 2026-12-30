@@ -429,3 +429,27 @@ def test_project_permissions_and_crud(client):
     assert client.get(path, headers=member).status_code == 404
     assert client.delete(path, headers=owner).status_code == 204
     assert client.get(path, headers=owner).status_code == 404
+
+
+def test_seed_supermarket_preserves_existing_data(monkeypatch):
+    from models.user_model import Category, Product
+    from scripts import seed_supermarket
+
+    calls = []
+    monkeypatch.setattr(seed_supermarket, "invalidate", lambda: calls.append(True))
+    with TestingSessionLocal.begin() as db:
+        db.add(Category(name="Hải sản tươi", slug="hai-san"))
+    assert seed_supermarket.seed(TestingSessionLocal) == (14, 300)
+    with TestingSessionLocal.begin() as db:
+        assert db.query(Category).count() == 15
+        seafood = db.query(Category).filter_by(slug="hai-san").one()
+        assert seafood.name == "Hải sản tươi"
+        assert db.query(Product).filter_by(category_id=seafood.id).count() == 20
+        assert db.query(Product).filter_by(stock=0).count() > 0
+        row = db.query(Product).filter_by(slug="ca-hoi-250-g").one()
+        row.stock = 999
+    assert seed_supermarket.seed(TestingSessionLocal) == (0, 0)
+    with TestingSessionLocal() as db:
+        assert db.query(Product).count() == 300
+        assert db.query(Product).filter_by(slug="ca-hoi-250-g").one().stock == 999
+    assert calls == [True]
