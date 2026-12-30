@@ -38,6 +38,7 @@ COPY schemas ./schemas
 COPY utils ./utils
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY scripts/seed_supermarket.py scripts/benchmark_products.py ./scripts/
 
 RUN mkdir -p /app/logs \
     && chown -R appuser:appgroup /app

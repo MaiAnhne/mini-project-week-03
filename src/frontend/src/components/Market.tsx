@@ -458,7 +458,7 @@ export default function Market() {
                   <tr key={p.id}>
                     <td>
                       <div className="item">
-                        {p.image_url && /^https?:\/\//i.test(p.image_url) ? (
+                        {p.image_url && /^(https?:\/\/|data:image\/svg\+xml;base64,)/i.test(p.image_url) ? (
                           <img
                             src={p.image_url}
                             alt=""

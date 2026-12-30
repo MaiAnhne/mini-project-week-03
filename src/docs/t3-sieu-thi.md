@@ -71,3 +71,20 @@ Benchmark dev yêu cầu DEFAULT_ADMIN_PASSWORD đúng với admin hiện tại 
 Trong lần đo này trung vị giảm 26,9%. Kết quả phụ thuộc máy và tải.
 
 Để chạy tích hợp, dùng ba dịch vụ thử nghiệm **riêng và trống**. Đặt DATABASE_URL trỏ MySQL, REDIS_URL, MONGO_URI, SECRET_KEY, DEFAULT_ADMIN_PASSWORD trong môi trường shell. Đặt `$env:DISPOSABLE_TEST_DB='yes'` rồi chạy `python -m scripts.check_supermarket` từ thư mục gốc. Script tạo dữ liệu, chờ 31 giây để kiểm tra TTL, kiểm tra cache sau ghi, đồng bộ và xóa bản sao, kiểm tra logout. Dữ liệu thử còn lại sau khi chạy. Chỉ thử `alembic downgrade 0002`, `alembic upgrade head` và `alembic check` trên database tạm đã tách khỏi backend đang chạy.
+
+
+## Kiểm tra dữ liệu mẫu
+
+Tại `week-03/src`, dùng đúng tên dự án Compose đang chạy. Nếu image cũ thiếu script, dựng lại backend từ mã mới với `docker compose up -d --build --wait backend`.
+
+```powershell
+docker compose exec backend python -m scripts.seed_supermarket
+docker compose exec backend python -m scripts.seed_supermarket
+docker compose exec backend python -m scripts.benchmark_products
+```
+
+- Mỗi nhóm có 10 mặt hàng, mỗi mặt hàng có hai quy cách. Giá và tồn kho giả lập phục vụ kiểm thử. Hình là biểu tượng SVG theo nhóm, không cần máy chủ ảnh.
+- Lần hai thêm 0 danh mục và 0 sản phẩm nếu chưa thay đổi dữ liệu. Sau giao dịch thêm sản phẩm, script gọi cơ chế xóa cache của API.
+- Benchmark dùng tài khoản quản trị cấu hình trong backend. Chạy lúc ít truy cập vì mỗi cặp đo xóa cache danh sách. So sánh trung vị của 20 lần đọc khi cache trống và 20 lần đọc từ Redis.
+- Để đồng bộ ngay thay vì đợi lịch hằng ngày, chạy `docker compose exec backend python -m utils.product_sync`. Lệnh thay bản sao sản phẩm trong MongoDB theo MySQL, bao gồm xóa các bản ghi không còn ở nguồn. Đối chiếu mã lần chạy với `sync_logs._id`, trạng thái `success` và số lượng `count`.
+- Nếu có dữ liệu cũ, tổng số hàng có thể khác 300. Kiểm tra qua `GET /categories` và `GET /products` sau khi đăng nhập.
