@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
+
+from sqlalchemy import or_
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
@@ -62,13 +65,27 @@ def update_current_user(
     summary="List all users (admin only)",
 )
 def list_all_users(
+    q: str = Query("", max_length=100),
+    role: Literal["admin", "staff", "customer", "user"] | None = None,
+    active: bool | None = None,
     skip: int = Query(default=0, ge=0, description="Number of records to skip"),
     limit: int = Query(default=100, ge=1, le=500, description="Max records to return"),
     admin_user: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> list[User]:
     logger.info("Admin id=%s listed users (skip=%s, limit=%s)", admin_user.id, skip, limit)
-    return db.query(User).order_by(User.id.asc()).offset(skip).limit(limit).all()
+    query = db.query(User)
+    # Coi % và _ là ký tự tìm kiếm thông thường, tránh khớp ngoài ý muốn.
+    if term := q.strip():
+        query = query.filter(or_(*(field.icontains(term, autoescape=True)
+                                  for field in (User.username, User.email, User.full_name))))
+    if role:
+        query = query.filter(User.role == role)
+    # False lọc tài khoản bị khóa, chỉ bỏ qua điều kiện khi không truyền trạng thái.
+    if active is not None:
+        query = query.filter(User.is_active == active)
+    # Sắp xếp theo khóa duy nhất để các trang có thứ tự ổn định.
+    return query.order_by(User.id.asc()).offset(skip).limit(limit).all()
 
 
 @router.patch(

@@ -4,9 +4,9 @@ from decimal import Decimal
 from time import perf_counter
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
-from sqlalchemy import select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -127,6 +127,46 @@ def delete(product_id: int, db: DB):
     db.delete(find(db, product_id))
     commit(db)
     invalidate()
+
+
+@router.get("/products/overview", dependencies=require("read"))
+def overview(db: DB):
+    # Thống kê toàn kho, độc lập với bộ lọc và trang hiện tại.
+    total, stock, low, empty = db.execute(select(
+        func.count(Product.id), func.coalesce(func.sum(Product.stock), 0),
+        func.count(case((Product.stock.between(1, 5), 1))),
+        func.count(case((Product.stock == 0, 1))),
+    )).one()
+    top = db.execute(select(Product.id, Product.name, Product.stock)
+                     .order_by(Product.stock.desc(), Product.id).limit(6)).mappings()
+    return {"total": total, "stock": int(stock), "low": low, "empty": empty,
+            "top": [dict(row) for row in top]}
+
+
+@router.get("/products/page", dependencies=require("read"))
+def product_page(
+    db: DB,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
+    q: str = Query("", max_length=255),
+    category_id: int | None = Query(None, gt=0),
+    uncategorized: bool = False,
+    stock: Literal["available", "low", "empty"] | None = None,
+):
+    query = db.query(Product)
+    if term := q.strip():
+        query = query.filter(or_(Product.name.icontains(term, autoescape=True),
+                                 Product.sku.icontains(term, autoescape=True)))
+    if uncategorized:
+        query = query.filter(Product.category_id.is_(None))
+    elif category_id is not None:
+        query = query.filter(Product.category_id == category_id)
+    if stock:
+        query = query.filter({"available": Product.stock > 5, "low": Product.stock.between(1, 5),
+                              "empty": Product.stock == 0}[stock])
+    # Chỉ giới hạn số dòng trả về, giữ truy vấn gốc để đếm toàn bộ kết quả đã lọc.
+    rows = query.order_by(Product.id.desc()).offset(skip).limit(limit).all()
+    return {"total": query.count(), "items": [ProductView.model_validate(row) for row in rows]}
 
 
 @router.get("/products/{product_id}", dependencies=require("read"))

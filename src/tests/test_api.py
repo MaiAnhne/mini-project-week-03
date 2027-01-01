@@ -453,3 +453,40 @@ def test_seed_supermarket_preserves_existing_data(monkeypatch):
         assert db.query(Product).count() == 300
         assert db.query(Product).filter_by(slug="ca-hoi-250-g").one().stock == 999
     assert calls == [True]
+
+
+def test_day4_filters_and_pages(client):
+    from models.user_model import User
+
+    def auth(username):
+        result = client.post("/login", json={"username": username, "password": "Admin@123"})
+        return {"Authorization": "Bearer " + result.json()["access_token"]}
+
+    admin = auth("admin")
+    client.post("/register", json={"username": "buyer", "email": "buyer@example.com",
+                                   "password": "Admin@123"}).raise_for_status()
+    # Kiểm tra quyền quản trị trước khi thử tìm kiếm và phân trang người dùng.
+    assert client.get("/users/all?q=admin", headers=auth("buyer")).status_code == 403
+    with TestingSessionLocal.begin() as session:
+        session.add_all([User(username=f"team_{i}", email=f"team{i}@example.com",
+                              hashed_password="!", role="staff", is_active=i % 2 == 0)
+                         for i in range(41)])
+    for skip, size in [(0, 20), (20, 20), (40, 1), (41, 0)]:
+        rows = client.get(f"/users/all?q=TEAM_&limit=20&skip={skip}", headers=admin).json()
+        assert len(rows) == size
+        if size:
+            assert rows[0]["username"] == f"team_{skip}"
+    assert len(client.get("/users/all?role=staff&active=false", headers=admin).json()) == 20
+    assert client.get("/users/all?role=invalid", headers=admin).status_code == 422
+    assert client.get("/products/page").status_code == 401
+    assert client.get("/products/overview", headers=admin).json()["total"] == 0
+    for i in range(12):
+        client.post("/products", headers=admin, json={"name": f"Milk {i}", "sku": f"T{i}",
+                    "price": "10", "slug": f"milk-{i}", "stock": i}).raise_for_status()
+    assert client.get("/products/page?skip=10", headers=admin).json()["items"][0]["sku"] == "T1"
+    assert client.get("/products/page?stock=low&q=milk&uncategorized=true", headers=admin).json()["total"] == 5
+    assert client.get("/products/page?limit=101", headers=admin).status_code == 422
+    # Đối chiếu thống kê với toàn bộ kho, kể cả sản phẩm nằm ngoài trang đầu.
+    stats = client.get("/products/overview", headers=admin).json()
+    assert (stats["total"], stats["stock"], stats["empty"], stats["low"]) == (12, 66, 1, 5)
+    assert len(stats["top"]) == 6

@@ -88,3 +88,11 @@ docker compose exec backend python -m scripts.benchmark_products
 - Benchmark dùng tài khoản quản trị cấu hình trong backend. Chạy lúc ít truy cập vì mỗi cặp đo xóa cache danh sách. So sánh trung vị của 20 lần đọc khi cache trống và 20 lần đọc từ Redis.
 - Để đồng bộ ngay thay vì đợi lịch hằng ngày, chạy `docker compose exec backend python -m utils.product_sync`. Lệnh thay bản sao sản phẩm trong MongoDB theo MySQL, bao gồm xóa các bản ghi không còn ở nguồn. Đối chiếu mã lần chạy với `sync_logs._id`, trạng thái `success` và số lượng `count`.
 - Nếu có dữ liệu cũ, tổng số hàng có thể khác 300. Kiểm tra qua `GET /categories` và `GET /products` sau khi đăng nhập.
+
+
+## API cho buổi 4 của dashboard
+
+- `GET /users/all?skip=0&limit=20&q=demo&role=staff&active=true` yêu cầu quyền quản trị. Bộ lọc tìm kiếm theo tên đăng nhập, email hoặc họ tên. Các tham số lọc đều tùy chọn. Kết quả sắp theo ID tăng dần.
+- `GET /products/page?skip=0&limit=10&stock=low` trả về `items` và `total` sau khi lọc. Dùng `q` cho tên hoặc SKU, `category_id` cho danh mục hoặc `uncategorized=true` cho hàng chưa phân loại. Ba mức tồn là `empty` (0), `low` (1–5) và `available` (trên 5).
+- `GET /products/overview` trả tổng số sản phẩm, tổng tồn kho, số mặt hàng sắp hết, hết hàng và tối đa 6 mặt hàng tồn nhiều nhất.
+- Hai API sản phẩm mới yêu cầu quyền đọc và truy vấn trực tiếp SQL. API cũ `GET /products` vẫn trả toàn bộ danh sách với cache Redis 30 giây.
